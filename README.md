@@ -1,5 +1,7 @@
 # AULA F108 Lighting
 
+**Dùng ngay trên trình duyệt (Chrome/Edge):** <https://ming-dev.id.vn/aula/>
+
 Dự án điều khiển đèn RGB cho bàn phím **AULA F108**, viết bằng **Rust**, gồm:
 
 - **App desktop** (`aula.exe`, dòng lệnh) — gửi lệnh qua USB HID bằng `hidapi`.
