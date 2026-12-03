@@ -1,6 +1,6 @@
 // AULA F108Pro Studio – web app. Logic giao thức nằm trong Rust (crates/aula-web → web/pkg).
 import init, {
-  buildPackets, builtinPresets, GifJob, layoutJson, parseProtocol, perkeyPackets, resolvePreset,
+  buildPackets, builtinPresets, f108Protocol, GifJob, layoutJson, parseProtocol, perkeyPackets, resolvePreset,
 } from "./pkg/aula_web.js";
 import { Keyboard } from "./hid.js";
 import { createBoard, drawMini, hexToRgb } from "./board.js";
@@ -22,12 +22,7 @@ const layout = JSON.parse(layoutJson());
 const N = layout.length;
 const BLACK = "#000000";
 const kb = new Keyboard();
-let protocolText = "";
-try {
-  protocolText = await (await fetch("../protocol/aula-f108.json")).text();
-} catch {
-  log("Không tải được protocol/aula-f108.json – hãy chạy server ở thư mục gốc dự án (node tools/serve.mjs).");
-}
+const protocolText = f108Protocol();
 
 // ---------------------------------------------------------------- kết nối
 function showStatus() {

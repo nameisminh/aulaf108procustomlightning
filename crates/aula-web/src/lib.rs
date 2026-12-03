@@ -23,6 +23,12 @@ pub fn parse_protocol(protocol_json: &str) -> Result<String, JsValue> {
     serde_json::to_string(&p).map_err(js_err)
 }
 
+/// File giao thức F108Pro đóng gói sẵn trong wasm, để web app không cần tải file riêng.
+#[wasm_bindgen(js_name = f108Protocol)]
+pub fn f108_protocol() -> String {
+    include_str!("../../../protocol/aula-f108.json").into()
+}
+
 /// Gói đặt hiệu ứng: mảng Uint8Array (chưa gồm report ID).
 #[wasm_bindgen(js_name = buildPackets)]
 pub fn build_packets_js(protocol_json: &str, config_json: &str) -> Result<Array, JsValue> {

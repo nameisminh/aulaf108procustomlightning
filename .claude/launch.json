@@ -4,8 +4,22 @@
     {
       "name": "web",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["tools/serve.mjs"],
+      "runtimeArgs": [
+        "tools/serve.mjs"
+      ],
       "port": 8080
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/serve.mjs",
+        "../steamapikey"
+      ],
+      "port": 8091,
+      "env": {
+        "PORT": "8091"
+      }
     }
   ]
 }
