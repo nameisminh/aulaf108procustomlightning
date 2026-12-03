@@ -4,22 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AULA F108Pro Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>AULA F108Pro Studio</h1>
-    <nav role="tablist">
+    <a class="brand" href="https://ming-dev.id.vn/" title="Về trang chủ Ming"><i>M</i>Ming</a>
+    <nav role="tablist" aria-label="Chức năng">
       <button role="tab" data-tab="effects" aria-selected="true">Hiệu ứng</button>
       <button role="tab" data-tab="paint">Tô màu phím</button>
       <button role="tab" data-tab="library">Thư viện mẫu</button>
       <button role="tab" data-tab="screen">Màn hình GIF</button>
     </nav>
-    <span id="status">Chưa kết nối</span>
-    <button id="connect" class="primary">Kết nối bàn phím</button>
+    <div class="conn">
+      <span id="status">Chưa kết nối</span>
+      <button id="connect" class="primary">Kết nối bàn phím</button>
+    </div>
   </header>
 
   <main>
+    <section class="hero">
+      <p class="eyebrow">Dự án · Rust + WebAssembly + WebHID</p>
+      <h1>AULA F108Pro Studio</h1>
+      <p class="lead">Tùy chỉnh đèn RGB từng phím, hiệu ứng và màn hình GIF 240×135 của bàn phím AULA F108Pro, ngay trên trình duyệt.</p>
+    </section>
     <div id="board-wrap"><div id="board"></div></div>
 
     <!-- Hiệu ứng -->
