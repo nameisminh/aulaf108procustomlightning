@@ -1,0 +1,9 @@
+{
+  "name": "Hoàng hôn",
+  "category": "Trang trí",
+  "description": "Chuyển màu cam đỏ sang hồng tím theo đường chéo.",
+  "source": "AULA F108Pro",
+  "tags": ["gradient", "warm"],
+  "background": { "type": "gradient", "from": "#ff5a1f", "to": "#d4146e", "direction": "diagonal" },
+  "keys": {}
+}

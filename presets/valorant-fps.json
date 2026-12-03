@@ -1,0 +1,15 @@
+{
+  "name": "Valorant / FPS chiến thuật",
+  "category": "Gaming",
+  "description": "WASD trắng, kỹ năng C Q E X mỗi phím một màu, 1-4 đổi súng, B mua đồ, Shift đi bộ, Ctrl ngồi.",
+  "source": "AULA F108Pro",
+  "tags": ["fps", "valorant"],
+  "background": { "type": "solid", "color": "#12060a" },
+  "keys": {
+    "@wasd": "#ffffff",
+    "C": "#00d9ff", "Q": "#5cff7a", "E": "#ffcc00", "X": "#ff2e4d",
+    "1": "#ff4655", "2": "#ff4655", "3": "#ff4655", "4": "#ff4655",
+    "B": "#ffd36b", "G": "#ff8a00", "F": "#ff8a00",
+    "LShift": "#7a7aff", "LCtrl": "#7a7aff", "Space": "#ff4655", "Tab": "#ffffff", "Esc": "#ff4655"
+  }
+}

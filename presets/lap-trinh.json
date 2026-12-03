@@ -1,0 +1,15 @@
+{
+  "name": "Lập trình",
+  "category": "Làm việc",
+  "description": "Nền xanh đêm, phím bổ trợ cam, ký hiệu hay dùng khi code xanh lá, F5 chạy, F9-F11 gỡ lỗi vàng, Enter/Backspace nổi bật.",
+  "source": "AULA F108Pro",
+  "tags": ["code", "work"],
+  "background": { "type": "gradient", "from": "#0b1430", "to": "#1a0b30", "direction": "horizontal" },
+  "keys": {
+    "@modifiers": "#ff8a3d",
+    "@symbols": "#3dff8a",
+    "F5": "#3dff8a", "F9": "#ffd23d", "F10": "#ffd23d", "F11": "#ffd23d",
+    "Enter": "#3da5ff", "Bksp": "#ff3d5a", "Del": "#ff3d5a", "Esc": "#ff3d5a",
+    "@arrows": "#c9d1ff"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Mẫu nhập: tên LED kiểu OpenRGB",
+  "category": "Từ bàn phím khác",
+  "description": "Ví dụ nhập mẫu dùng tên LED dạng 'Key: …' của OpenRGB, gồm cả cụm số ('Key: Number Pad 7').",
+  "source": "Bàn phím full-size - tên LED kiểu OpenRGB",
+  "tags": ["import", "openrgb"],
+  "background": { "type": "gradient", "from": "#001133", "to": "#003322", "direction": "horizontal" },
+  "keys": {
+    "Key: Escape": "#ff6600",
+    "Key: Left Shift": "#ffcc00", "Key: Right Shift": "#ffcc00",
+    "Key: Left Control": "#ffcc00", "Key: Right Control": "#ffcc00",
+    "Key: Space": "#00ccff",
+    "Key: Number Pad 7": "#66ff66", "Key: Number Pad 8": "#66ff66", "Key: Number Pad 9": "#66ff66",
+    "Key: Number Pad 4": "#66ff66", "Key: Number Pad 5": "#ff3366", "Key: Number Pad 6": "#66ff66",
+    "Key: Number Pad 1": "#66ff66", "Key: Number Pad 2": "#66ff66", "Key: Number Pad 3": "#66ff66",
+    "Key: Number Pad Enter": "#00ccff",
+    "Key: Media Play/Pause": "#ffffff"
+  }
+}

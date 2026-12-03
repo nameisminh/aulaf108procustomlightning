@@ -8,3 +8,4 @@ description = "Lõi dùng chung: màu, hiệu ứng, layout F108 và bộ dựng
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["gif"] }

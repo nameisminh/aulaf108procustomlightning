@@ -1,0 +1,9 @@
+{
+  "name": "Đại dương",
+  "category": "Trang trí",
+  "description": "Xanh ngọc ở hàng trên chuyển dần xuống xanh biển sâu.",
+  "source": "AULA F108Pro",
+  "tags": ["gradient", "cool"],
+  "background": { "type": "gradient", "from": "#00e1ff", "to": "#0026ff", "direction": "vertical" },
+  "keys": {}
+}

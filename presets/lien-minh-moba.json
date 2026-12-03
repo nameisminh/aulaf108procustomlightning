@@ -1,0 +1,14 @@
+{
+  "name": "Liên Minh / MOBA",
+  "category": "Gaming",
+  "description": "Kỹ năng QWER xanh ngọc, phép bổ trợ D F vàng, ô trang bị 1-7 xanh lá, B về nhà xanh dương, Space giữ camera tím.",
+  "source": "AULA F108Pro",
+  "tags": ["moba", "lol"],
+  "background": { "type": "solid", "color": "#07101a" },
+  "keys": {
+    "Q": "#00e5ff", "W": "#00e5ff", "E": "#00e5ff", "R": "#ff2d7a",
+    "D": "#ffd000", "F": "#ffd000",
+    "1": "#33ff66", "2": "#33ff66", "3": "#33ff66", "4": "#33ff66", "5": "#33ff66", "6": "#33ff66", "7": "#33ff66",
+    "B": "#2f6bff", "Space": "#9b4dff", "Tab": "#ffffff", "Esc": "#ff3030", "P": "#ffa000"
+  }
+}

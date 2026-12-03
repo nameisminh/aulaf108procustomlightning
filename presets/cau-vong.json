@@ -1,0 +1,9 @@
+{
+  "name": "Cầu vồng",
+  "category": "Trang trí",
+  "description": "Dải cầu vồng chạy ngang toàn bàn phím.",
+  "source": "AULA F108Pro",
+  "tags": ["rainbow"],
+  "background": { "type": "rainbow", "direction": "horizontal" },
+  "keys": {}
+}

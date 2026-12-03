@@ -1,0 +1,14 @@
+{
+  "name": "Cờ đỏ sao vàng",
+  "category": "Trang trí",
+  "description": "Nền đỏ, ngôi sao vàng giữa bàn phím chính.",
+  "source": "AULA F108Pro",
+  "tags": ["vietnam"],
+  "background": { "type": "solid", "color": "#da0000" },
+  "keys": {
+    "6": "#ffd400",
+    "Y": "#ffd400", "T": "#ffd400", "U": "#ffd400",
+    "F": "#ffd400", "G": "#ffd400", "H": "#ffd400", "J": "#ffd400", "K": "#ffd400",
+    "V": "#ffd400", "M": "#ffd400"
+  }
+}

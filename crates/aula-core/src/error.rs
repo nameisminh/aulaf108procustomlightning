@@ -8,6 +8,7 @@ pub enum Error {
     UnknownEffect(String),
     TooLong { len: usize, max: usize },
     Json(String),
+    Image(String),
 }
 
 impl fmt::Display for Error {
@@ -23,6 +24,7 @@ impl fmt::Display for Error {
                 write!(f, "gói dài {len} byte, vượt quá report_len = {max}")
             }
             Error::Json(s) => write!(f, "lỗi JSON: {s}"),
+            Error::Image(s) => write!(f, "lỗi ảnh/GIF: {s}"),
         }
     }
 }

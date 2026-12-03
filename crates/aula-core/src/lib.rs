@@ -1,19 +1,27 @@
 //! Lõi dùng chung cho cả app desktop và web app.
 //!
-//! Giao thức USB của AULA F108 chưa được công bố, nên ở đây không có
-//! opcode nào bị "viết cứng". Thay vào đó, các gói lệnh được mô tả trong
-//! một file JSON (xem `protocol/aula-f108.json`) dưới dạng template hex.
-//! Sau khi sniff được giao thức thật bằng Wireshark, bạn chỉ cần sửa file
-//! JSON đó, không cần biên dịch lại.
+//! - `protocol`: hiệu ứng đèn (mô tả bằng file JSON `protocol/aula-f108.json`)
+//! - `perkey`: màu từng phím
+//! - `screen`: GIF cho màn hình 240×135
+//! - `presets`: thư viện mẫu đèn, nhập được tên phím của bàn phím khác
 
 mod color;
 mod error;
 mod layout;
+mod perkey;
+mod presets;
 mod protocol;
+mod screen;
 mod template;
 
 pub use color::Rgb;
 pub use error::Error;
 pub use layout::{f108_layout, Key};
+pub use perkey::{perkey_packets, PERKEY_DATA_PACKETS};
+pub use presets::{builtin_presets, find_key, resolve, Background, Direction, Preset, Resolved, GROUPS};
 pub use protocol::{build_packets, LightingConfig, Protocol, Transport};
+pub use screen::{
+    frames_from_gif, frames_from_gif_counted, screen_commands, screen_payload, Fit, ScreenFrame, CHUNK_ACK, CHUNK_LEN,
+    FRAME_BYTES, MAX_FRAMES, SCREEN_H, SCREEN_W,
+};
 pub use template::{parse_hex_bytes, render, Vars};

@@ -1,0 +1,16 @@
+{
+  "name": "Mẫu nhập: TKL 87 phím (tên QMK)",
+  "category": "Từ bàn phím khác",
+  "description": "Ví dụ nhập mẫu của bàn phím TKL viết theo tên phím QMK/VIA (KC_*). Phím không có trên F108Pro (phím media) được báo là không khớp; cụm số không có trong mẫu nên giữ màu nền.",
+  "source": "TKL 87 phím - tên phím QMK/VIA",
+  "tags": ["import", "qmk"],
+  "background": { "type": "solid", "color": "#101010" },
+  "keys": {
+    "KC_ESC": "#ff0040",
+    "KC_W": "#00ffd0", "KC_A": "#00ffd0", "KC_S": "#00ffd0", "KC_D": "#00ffd0",
+    "KC_LSFT": "#8000ff", "KC_RSFT": "#8000ff", "KC_LCTL": "#8000ff", "KC_RCTL": "#8000ff",
+    "KC_SPC": "#ff00aa", "KC_ENT": "#00a2ff", "KC_BSPC": "#ff0040",
+    "KC_UP": "#ffffff", "KC_DOWN": "#ffffff", "KC_LEFT": "#ffffff", "KC_RGHT": "#ffffff",
+    "KC_MPLY": "#ffffff", "KC_MUTE": "#ffffff"
+  }
+}

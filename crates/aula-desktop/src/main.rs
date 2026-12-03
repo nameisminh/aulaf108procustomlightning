@@ -1,8 +1,21 @@
-use aula_core::{build_packets, parse_hex_bytes, LightingConfig, Protocol, Rgb, Transport};
+use aula_core::{
+    build_packets, builtin_presets, f108_layout, frames_from_gif, parse_hex_bytes, perkey_packets,
+    resolve, screen_commands, screen_payload, Fit, LightingConfig, Preset, Protocol, Rgb, Transport,
+    CHUNK_ACK, CHUNK_LEN,
+};
 use clap::{Parser, Subcommand};
 use hidapi::{DeviceInfo, HidApi, HidDevice};
+use std::collections::HashMap;
 use std::error::Error;
+use std::io::Write;
 use std::path::PathBuf;
+use std::time::Duration;
+
+/// F108Pro (USB): kênh lệnh và kênh dữ liệu màn hình.
+const VID: u16 = 0x0C45;
+const PID: u16 = 0x800A;
+const CMD_USAGE_PAGE: u16 = 0xFF13;
+const SCREEN_USAGE_PAGE: u16 = 0xFF68;
 
 type Res<T = ()> = Result<T, Box<dyn Error>>;
 
@@ -47,6 +60,29 @@ enum Cmd {
     Descriptor {
         #[command(flatten)]
         target: Target,
+    },
+    /// Liệt kê thư viện mẫu đèn có sẵn, theo nhóm
+    Presets,
+    /// Tô màu từng phím theo một mẫu (tên mẫu có sẵn hoặc đường dẫn file JSON)
+    Perkey {
+        /// Ví dụ: "WASD Gaming" hoặc presets/lap-trinh.json
+        preset: String,
+        /// Chỉ in kết quả ánh xạ, không gửi
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Tải GIF lên màn hình 240×135 của bàn phím (tối đa 141 khung)
+    Screen {
+        gif: PathBuf,
+        /// cover (phủ kín, cắt bớt) | contain (giữ trọn, viền đen) | stretch (kéo giãn)
+        #[arg(long, default_value = "cover")]
+        fit: Fit,
+        /// Byte "slot" của lệnh tải lên (phần mềm gốc dùng 1 và 2)
+        #[arg(long, default_value_t = 1)]
+        slot: u8,
+        /// Chỉ chuẩn bị dữ liệu, không gửi
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Áp dụng hiệu ứng đèn dựa theo file giao thức JSON
     Apply {
@@ -134,6 +170,76 @@ fn run(cli: Cli) -> Res {
             }
             Ok(())
         }
+        Cmd::Presets => {
+            let mut all = builtin_presets();
+            all.sort_by(|a, b| (&a.category, &a.name).cmp(&(&b.category, &b.name)));
+            let mut last = String::new();
+            for p in all {
+                if p.category != last {
+                    println!("\n[{}]", p.category);
+                    last = p.category.clone();
+                }
+                println!("  {:<38} {}", p.name, p.description);
+            }
+            Ok(())
+        }
+        Cmd::Perkey { preset, dry_run } => {
+            let p = load_preset(&preset)?;
+            let r = resolve(&p);
+            println!("Mẫu: {} (nguồn: {})", p.name, p.source);
+            println!("Khớp {} tên phím", r.matched.len());
+            if !r.unknown.is_empty() {
+                println!("Không có trên F108Pro: {}", r.unknown.join(", "));
+            }
+            let layout = f108_layout();
+            let colors: HashMap<u8, Rgb> =
+                layout.iter().zip(&r.colors).map(|(k, c)| (k.led, *c)).collect();
+            if dry_run {
+                return Ok(());
+            }
+            let dev = open(&HidApi::new()?, &f108_target(CMD_USAGE_PAGE))?;
+            for pk in perkey_packets(&colors) {
+                send(&dev, Transport::Feature, 0, &pk)?;
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            println!("Đã gửi màu cho {} phím.", layout.len());
+            Ok(())
+        }
+        Cmd::Screen { gif, fit, slot, dry_run } => {
+            let frames = frames_from_gif(&std::fs::read(&gif)?, fit)?;
+            let total: u32 = frames.iter().map(|f| f.delay_ms).sum();
+            let payload = screen_payload(&frames)?;
+            let chunks = payload.len() / CHUNK_LEN;
+            println!("{} khung, tổng {:.1} s, {} khối 4 KB", frames.len(), total as f32 / 1000.0, chunks);
+            if dry_run {
+                return Ok(());
+            }
+            let api = HidApi::new()?;
+            let cmd = open(&api, &f108_target(CMD_USAGE_PAGE))?;
+            let data = open(&api, &f108_target(SCREEN_USAGE_PAGE))?;
+            // Như phần mềm gốc: sau mỗi lệnh đọc lại Feature report (bắt tay với firmware).
+            let mut reply = [0u8; 65];
+            for c in screen_commands(payload.len(), slot) {
+                send(&cmd, Transport::Feature, 0, &c)?;
+                std::thread::sleep(Duration::from_millis(35));
+                reply[0] = 0;
+                cmd.get_feature_report(&mut reply)?;
+            }
+            let mut ack = [0u8; 65];
+            for (i, chunk) in payload.chunks(CHUNK_LEN).enumerate() {
+                send(&data, Transport::Output, 0, chunk)?;
+                let n = data.read_timeout(&mut ack, 5000)?;
+                // hidapi có thể giữ hoặc bỏ byte report ID 0 ở đầu
+                let got = &ack[..n];
+                if !(got.starts_with(&CHUNK_ACK) || got.get(1..4) == Some(&CHUNK_ACK[..])) {
+                    return Err(format!("khối {}: bàn phím không xác nhận ({})", i + 1, hex(got)).into());
+                }
+                print!("\rĐang tải: {}/{} ({}%)", i + 1, chunks, (i + 1) * 100 / chunks);
+                std::io::stdout().flush()?;
+            }
+            println!("\nXong.");
+            Ok(())
+        }
         Cmd::Apply { protocol, effect, colorful, color, brightness, speed, direction, dry_run } => {
             let proto = Protocol::from_json(&std::fs::read_to_string(&protocol)?)?;
             let cfg = LightingConfig { effect, color, brightness, speed, direction, colorful };
@@ -187,6 +293,22 @@ fn list(all: bool) -> Res {
         println!("Không thấy interface nào. Thử `aula list --all`.");
     }
     Ok(())
+}
+
+fn f108_target(usage_page: u16) -> Target {
+    Target { vid: VID, pid: PID, usage_page: Some(usage_page), interface: None }
+}
+
+/// Tên mẫu có sẵn (không phân biệt hoa thường) hoặc đường dẫn file JSON.
+fn load_preset(s: &str) -> Res<Preset> {
+    let all = builtin_presets();
+    if let Some(p) = all.iter().find(|p| p.name.eq_ignore_ascii_case(s)) {
+        return Ok(p.clone());
+    }
+    if std::path::Path::new(s).exists() {
+        return Ok(Preset::from_json(&std::fs::read_to_string(s)?)?);
+    }
+    Err(format!("không có mẫu '{s}'. Chạy `aula presets` để xem danh sách.").into())
 }
 
 fn matches(d: &DeviceInfo, t: &Target) -> bool {
