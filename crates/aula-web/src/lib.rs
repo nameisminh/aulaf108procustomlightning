@@ -1,6 +1,7 @@
 //! Xuất các hàm của aula-core sang JavaScript. Phần gửi USB do WebHID (web/hid.js) đảm nhiệm.
 
 use aula_core::{
+    animation_from_gif, KeyAnimation, KeyMapper, MapMode,
     build_packets, builtin_presets, f108_layout, frames_from_gif_counted, perkey_packets, resolve,
     screen_commands, screen_payload, Fit, LightingConfig, Preset, Protocol, Rgb, ScreenFrame,
 };
@@ -119,5 +120,61 @@ impl GifJob {
     /// Hai lệnh Feature gửi trước dữ liệu.
     pub fn commands(&self, payload_len: usize, slot: u8) -> Array {
         to_array(&screen_commands(payload_len, slot))
+    }
+}
+
+/// Hoạt ảnh gọn cho JS: {mode, sourceKeys, sourceFrames, frames: [{d: ms, c: "rrggbb" × 104 nối liền}]}
+fn anim_json(a: &KeyAnimation) -> String {
+    let frames: Vec<serde_json::Value> = a
+        .frames
+        .iter()
+        .map(|f| {
+            let c: String = f.colors.iter().map(|c| format!("{:02x}{:02x}{:02x}", c.r, c.g, c.b)).collect();
+            serde_json::json!({ "d": f.delay_ms, "c": c })
+        })
+        .collect();
+    serde_json::json!({
+        "mode": a.mode, "sourceKeys": a.source_keys, "sourceFrames": a.source_frames, "frames": frames,
+    })
+    .to_string()
+}
+
+/// GIF → hoạt ảnh đèn từng phím. `mode`: "auto" | "keys" | "stretch"
+#[wasm_bindgen(js_name = keyAnimFromGif)]
+pub fn key_anim_from_gif(bytes: &[u8], mode: &str) -> Result<String, JsValue> {
+    let mode: MapMode = mode.parse().map_err(js_err)?;
+    Ok(anim_json(&animation_from_gif(bytes, mode).map_err(js_err)?))
+}
+
+/// Dựng hoạt ảnh từ các khung do JS giải mã (video): scan mọi khung → fit → sample mọi khung → finish.
+#[wasm_bindgen]
+pub struct AnimBuilder(Option<KeyMapper>);
+
+#[wasm_bindgen]
+impl AnimBuilder {
+    #[wasm_bindgen(constructor)]
+    pub fn new(w: u32, h: u32) -> AnimBuilder {
+        AnimBuilder(Some(KeyMapper::new(w, h)))
+    }
+    pub fn scan(&mut self, rgba: &[u8]) {
+        if let Some(m) = &mut self.0 {
+            m.scan(rgba);
+        }
+    }
+    /// Trả về cách đã dùng: "keys" | "stretch"
+    pub fn fit(&mut self, mode: &str) -> Result<String, JsValue> {
+        let mode: MapMode = mode.parse().map_err(js_err)?;
+        let m = self.0.as_mut().ok_or_else(|| js_err("đã finish"))?;
+        let used = m.fit(mode).map_err(js_err)?;
+        Ok(serde_json::to_value(used).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default())
+    }
+    pub fn sample(&mut self, rgba: &[u8], delay_ms: u32) {
+        if let Some(m) = &mut self.0 {
+            m.sample(rgba, delay_ms);
+        }
+    }
+    pub fn finish(&mut self, source_frames: usize) -> Result<String, JsValue> {
+        let m = self.0.take().ok_or_else(|| js_err("đã finish"))?;
+        Ok(anim_json(&m.finish(source_frames)))
     }
 }

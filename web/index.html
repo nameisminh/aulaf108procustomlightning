@@ -112,8 +112,18 @@
         </label>
         <span class="spacer"></span>
         <label class="file-btn">Nhập mẫu (.json)<input id="lib-import" type="file" accept=".json,application/json" multiple hidden></label>
+        <label>Ánh xạ
+          <select id="anim-map" title="Cách đưa GIF/video lên 104 phím">
+            <option value="auto">Tự động</option>
+            <option value="keys">Theo ô phím trong ảnh</option>
+            <option value="stretch">Kéo giãn cả ảnh</option>
+          </select>
+        </label>
+        <label class="file-btn">Nhập hoạt ảnh (GIF/video)<input id="anim-import" type="file" accept="image/gif,video/*" multiple hidden></label>
+        <span id="anim-status" class="hint"></span>
       </div>
       <p class="hint">Mẫu từ bàn phím khác được tự ánh xạ theo tên phím (F108Pro, QMK/VIA <code>KC_*</code>, OpenRGB <code>Key: …</code>, Linux <code>KEY_*</code>). Rê chuột lên mẫu để xem trên bàn phím lớn.</p>
+      <p class="hint">Hoạt ảnh: GIF hoặc video vẽ hiệu ứng đèn trên một bàn phím (60%, 75%, TKL, full…) được tự nhận từng ô phím và ghép sang F108Pro; ảnh thường thì được kéo giãn lên cả bàn phím. Hoạt ảnh lưu trong trình duyệt này, chỉ chạy khi trang còn mở.</p>
       <div id="lib-list"></div>
     </section>
 

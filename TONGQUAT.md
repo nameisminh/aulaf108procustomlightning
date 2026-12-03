@@ -28,6 +28,7 @@ Hai bản dùng chung một thư viện lõi (`aula-core`), nên gói lệnh g�
 | Tô màu từng phím (104 phím) | Tab **Tô màu phím**: bấm/kéo, chuột phải lấy màu, tô nhanh theo nhóm, hoàn tác | `perkey --hold <giây>` | ✅ Đã kiểm chứng (thử chỉ bật W → đúng W sáng) |
 | Thư viện mẫu đèn: 10 mẫu sẵn, nhóm, yêu thích, tìm, sắp xếp, nhập/xuất JSON | Tab **Thư viện mẫu** | `presets`, `perkey <tên>` | ✅ |
 | Nhập mẫu của bàn phím khác (QMK/VIA, OpenRGB, Linux, Windows) | Nút **Nhập mẫu** | `perkey file.json` | ✅ Phím không có trên F108Pro được báo ra |
+| Hoạt ảnh đèn từng phím từ GIF/video vẽ trên bàn phím khác (tự nhận ô phím, ghép sang F108Pro; ảnh thường thì kéo giãn) | Nút **Nhập hoạt ảnh** ở Thư viện mẫu | `anim file.gif --hold <giây>` (chỉ GIF) | ✅ CLI đã phát trên phím thật (~10 khung/giây); web chưa thử với phím thật |
 | Đưa GIF lên màn hình 240×135 (tự thu nhỏ, gộp khung, chỉnh tốc độ) | Tab **Màn hình GIF** | `screen file.gif` | ✅ CLI đã chạy trên phím thật; web chưa thử với phím thật |
 | Dongle 2.4G, Bluetooth | | | ⏳ Chưa làm |
 
@@ -43,6 +44,7 @@ crates/
     perkey.rs       gói màu từng phím
     screen.rs       giải mã GIF, đổi cỡ, RGB565, chia khối 4096 byte
     presets.rs      mẫu đèn, ánh xạ tên phím của bàn phím khác, nhóm @wasd…
+    anim.rs         GIF/video → hoạt ảnh 104 phím: tìm ô phím trong ảnh, xếp hàng, ghép theo vị trí
   aula-desktop/   CLI aula.exe (hidapi)
   aula-web/       cầu nối wasm-bindgen cho web
 web/              index.html, main.js, hid.js (WebHID), board.js (vẽ bàn phím), style.css; wasm sinh ra ở web/pkg
@@ -82,6 +84,9 @@ cargo run -p aula-desktop -- apply --effect rolling --colorful
 cargo run -p aula-desktop -- perkey "WASD Gaming" --hold 600
 ```
 ```powershell
+cargo run -p aula-desktop -- anim hieu-ung.gif --hold 120
+```
+```powershell
 cargo run -p aula-desktop -- screen my.gif --fit cover
 ```
 
@@ -113,6 +118,7 @@ Trên trang chủ, thẻ giới thiệu nằm trong mục **Dự án** (`#app` t
 ## 7. Lưu ý khi dùng
 
 - **Tắt phần mềm AULA gốc** (`DeviceDriver.exe`) khi dùng app này. Nó liên tục gửi lệnh cho bàn phím nên có thể chen vào lệnh và ghi đè màu.
+- **Hoạt ảnh từng phím** chạy bằng cách gửi màu liên tục, nên tốc độ thật khoảng 10–20 khung/giây; GIF nhanh hơn sẽ bị bỏ bớt khung (vẫn đúng thời lượng). Cụm Ins/Del và cụm số lấy màu từ phần bên phải khối chính của bàn phím trong ảnh.
 - **Màu từng phím chỉ giữ khi app còn chạy.** Đóng trang hoặc dừng lệnh là bàn phím quay về hiệu ứng thường; áp dụng một hiệu ứng cũng dừng màu từng phím.
 - Khi kết nối trên web, **cho phép cả hai mục** trong hộp chọn thiết bị (lệnh `0xFF13` và màn hình `0xFF68`), nếu không sẽ không tải được GIF.
 - Ánh sáng loang qua khe phím nên nhìn nghiêng có thể tưởng màu bị lệch một hàng; thứ tự LED đã đối chiếu khớp phần mềm gốc ở cả 104 phím.

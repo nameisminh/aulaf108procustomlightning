@@ -1,6 +1,6 @@
 // AULA F108Pro Studio – web app. Logic giao thức nằm trong Rust (crates/aula-web → web/pkg).
 import init, {
-  buildPackets, builtinPresets, f108Protocol, GifJob, layoutJson, parseProtocol, perkeyPackets, resolvePreset,
+  AnimBuilder, buildPackets, builtinPresets, f108Protocol, GifJob, keyAnimFromGif, layoutJson, parseProtocol, perkeyPackets, resolvePreset,
 } from "./pkg/aula_web.js";
 import { Keyboard } from "./hid.js";
 import { createBoard, drawMini, hexToRgb } from "./board.js";
@@ -99,7 +99,15 @@ window.addEventListener("keydown", (e) => {
   layout.forEach((k, i) => { if (k.label.toUpperCase() === label || k.name === e.code) pressed.set(i, performance.now()); });
 });
 function frame(now) {
-  if (tab === "effects" && !preview) {
+  if (previewAnim) {
+    const d = animData(previewAnim.a);
+    const i = animIndex(d, now);
+    if (i !== previewAnim.i) {
+      previewAnim.i = i;
+      board.set(d.colors[i]);
+      drawMini(previewAnim.canvas, layout, d.colors[i]);
+    }
+  } else if (tab === "effects" && !preview) {
     const kind = previewKind[$("#effect").value] ?? "wave";
     const colorful = $("#colorful").checked;
     const base = hexToRgb($("#color").value);
@@ -194,7 +202,7 @@ async function holdLoop() {
   let errors = 0;
   while (held && kb.connected) {
     try {
-      await kb.sendPerkey(held);
+      await kb.sendPerkey(typeof held === "function" ? held() : held);
       errors = 0;
     } catch (e) {
       if (++errors >= 5) { fail(e); held = null; break; } // lỗi lẻ tẻ thì bỏ qua lượt đó
@@ -202,6 +210,15 @@ async function holdLoop() {
     await new Promise((r) => setTimeout(r, 30));
   }
   holding = false;
+}
+/** Phát hoạt ảnh: mỗi lượt gửi lấy khung ứng với thời điểm hiện tại, lặp vô hạn. */
+async function sendAnim(a) {
+  const d = animData(a);
+  const packets = d.colors.map((c) => perkeyPackets(JSON.stringify(c)));
+  const t0 = performance.now();
+  held = () => packets[animIndex(d, performance.now() - t0)];
+  await kb.sendPerkey(held());
+  if (!holding) holdLoop();
 }
 function stopHolding() {
   held = null;
@@ -252,7 +269,7 @@ $("#save-dialog").addEventListener("close", () => {
 const builtins = JSON.parse(builtinPresets()).map((p) => ({ ...p, id: `b:${p.name}`, builtin: true, added: 0 }));
 let user = store.get("aula.user", []);
 const favs = new Set(store.get("aula.favs", []));
-const CAT_ORDER = ["Gaming", "Làm việc", "Trang trí", "Từ bàn phím khác", "Của tôi"];
+const CAT_ORDER = ["Hoạt ảnh", "Gaming", "Làm việc", "Trang trí", "Từ bàn phím khác", "Của tôi"];
 let catFilter = "";
 const resolved = new Map();
 
@@ -274,7 +291,12 @@ function saveUser() {
 function addUserPreset(p) {
   const item = { ...p, id: `u:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`, added: Date.now() };
   user.push(item);
-  saveUser();
+  try {
+    saveUser();
+  } catch {
+    user.pop();
+    throw new Error("bộ nhớ trình duyệt đã đầy, hãy xóa bớt mẫu hoặc hoạt ảnh");
+  }
   if (tab === "library") renderLibrary();
   return item;
 }
@@ -319,24 +341,37 @@ function renderLibrary() {
 
   $$("#lib-list .card").forEach((el) => {
     const p = all().find((x) => x.id === el.dataset.id);
-    const r = resolveP(p);
-    drawMini(el.querySelector("canvas"), layout, r.colors);
-    el.onmouseenter = () => { preview = r.colors; board.set(preview); };
-    el.onmouseleave = () => { preview = null; refreshBoard(); };
+    const canvas = el.querySelector("canvas");
+    const d = p.frames ? animData(p) : null;
+    const r = d ? null : resolveP(p);
+    const still = d ? d.colors[d.still] : r.colors;
+    drawMini(canvas, layout, still);
+    el.onmouseenter = () => {
+      if (d) previewAnim = { a: p, canvas, i: -1 };
+      else { preview = r.colors; board.set(preview); }
+    };
+    el.onmouseleave = () => {
+      if (d) { previewAnim = null; drawMini(canvas, layout, still); }
+      preview = null;
+      refreshBoard();
+    };
     el.querySelector("[data-act=fav]").onclick = () => {
       favs.has(p.id) ? favs.delete(p.id) : favs.add(p.id);
       saveUser(); renderLibrary();
     };
-    el.querySelector("[data-act=edit]").onclick = () => {
+    el.querySelector("[data-act=edit]")?.addEventListener("click", () => {
       undo.push([...paint]);
       paint = [...r.colors];
       store.set("aula.paint", paint);
       preview = null;
       setTab("paint");
       log(`Đã mở "${p.name}" trong trình tô màu.`);
-    };
+    });
     el.querySelector("[data-act=send]").onclick = async () => {
-      try { await sendColors(r.colors); log(`Đã gửi mẫu "${p.name}".`); } catch (e) { fail(e); }
+      try {
+        if (d) { await sendAnim(p); log(`Đang phát hoạt ảnh "${p.name}" (giữ trang này mở).`); }
+        else { await sendColors(r.colors); log(`Đã gửi mẫu "${p.name}".`); }
+      } catch (e) { fail(e); }
     };
     el.querySelector("[data-act=export]").onclick = () => download(`${p.name}.json`, strip(p));
     el.querySelector("[data-act=move]")?.addEventListener("click", () => {
@@ -353,9 +388,11 @@ function renderLibrary() {
 }
 
 function card(p) {
-  const r = resolveP(p);
+  const r = p.frames ? null : resolveP(p);
   const foreign = p.source && !p.source.startsWith("AULA F108Pro");
-  const report = foreign || r.unknown.length
+  const report = p.frames
+    ? `<p class="report">${animSummary(p)}</p>`
+    : foreign || r.unknown.length
     ? `<p class="report">Khớp ${Object.keys(r.matched).length} tên phím${r.unknown.length ? ` · <span class="warn">không có trên F108Pro: ${esc(r.unknown.join(", "))}</span>` : ""}</p>`
     : "";
   return `
@@ -370,7 +407,7 @@ function card(p) {
       ${report}
       <div class="actions">
         <button data-act="send" class="primary">Gửi</button>
-        <button data-act="edit">Sửa</button>
+        ${p.frames ? "" : `<button data-act="edit">Sửa</button>`}
         <button data-act="export">Xuất</button>
         ${p.builtin ? "" : `<button data-act="move">Đổi nhóm</button><button data-act="del">Xóa</button>`}
       </div>
@@ -384,6 +421,11 @@ $("#lib-import").onchange = async (e) => {
     try {
       const data = JSON.parse(await f.text());
       for (const p of Array.isArray(data) ? data : [data]) {
+        if (Array.isArray(p.frames)) {
+          addUserPreset({ ...p, category: p.category || "Hoạt ảnh" });
+          log(`Nhập hoạt ảnh "${p.name}": ${p.frames.length} khung.`);
+          continue;
+        }
         const r = JSON.parse(resolvePreset(JSON.stringify(p))); // kiểm tra định dạng
         if (!p.category) p.category = p.source && !p.source.startsWith("AULA F108Pro") ? "Từ bàn phím khác" : "Của tôi";
         addUserPreset(p);
@@ -394,6 +436,110 @@ $("#lib-import").onchange = async (e) => {
       log(`Không đọc được ${f.name}: ${err.message ?? err}`);
     }
   }
+  e.target.value = "";
+};
+
+// ---------------------------------------------------------------- Hoạt ảnh đèn từng phím (GIF / video)
+// Mỗi hoạt ảnh: { frames: [{ d: ms, c: "rrggbb" × 104 }], mode: "keys" | "stretch", sourceKeys }, lưu chung với mẫu.
+let previewAnim = null; // { a, canvas, i } khi rê chuột lên thẻ hoạt ảnh
+const animCache = new Map();
+function animData(a) {
+  if (!animCache.has(a.id)) {
+    let t = 0;
+    const ends = a.frames.map((f) => (t += Math.max(1, f.d)));
+    const colors = a.frames.map((f) => f.c.match(/.{6}/g).map((h) => "#" + h));
+    // ảnh tĩnh của thẻ: khung nhiều màu nhất (tổng độ bão hòa), dễ nhận ra hơn khung toàn trắng
+    const vivid = colors.map((c) => c.reduce((s, h) => {
+      const [r, g, b] = hexToRgb(h);
+      return s + Math.max(r, g, b) - Math.min(r, g, b);
+    }, 0));
+    const still = vivid.indexOf(Math.max(...vivid));
+    animCache.set(a.id, { colors, ends, total: t, still });
+  }
+  return animCache.get(a.id);
+}
+/** Chỉ số khung đang hiện tại thời điểm `ms` (lặp vòng). */
+function animIndex(d, ms) {
+  const t = ms % d.total;
+  let i = 0;
+  while (i < d.ends.length - 1 && d.ends[i] <= t) i++;
+  return i;
+}
+function animSummary(p) {
+  const total = p.frames.reduce((s, f) => s + f.d, 0);
+  return `Hoạt ảnh · ${p.frames.length} khung · ${(total / 1000).toFixed(1)} s · ` +
+    (p.mode === "keys" ? `ghép theo ${p.sourceKeys} ô phím` : "kéo giãn cả ảnh");
+}
+
+const VIDEO_STEP_MS = 50; // 20 khung/giây, gần nhịp gửi màu từng phím
+const MAX_FRAMES = 1000;
+const status = (t) => ($("#anim-status").textContent = t);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/** Video → hoạt ảnh: trình duyệt giải mã, Rust tìm ô phím và lấy màu (2 lượt tua qua video). */
+async function animFromVideo(file, mode) {
+  const v = document.createElement("video");
+  v.muted = true;
+  v.preload = "auto";
+  v.src = URL.createObjectURL(file);
+  try {
+    await new Promise((ok, no) => {
+      v.onloadeddata = ok;
+      v.onerror = () => no(new Error("trình duyệt không mở được video này"));
+    });
+    if (!isFinite(v.duration) || !v.videoWidth) throw new Error("không đọc được thời lượng video");
+    const step = Math.max(VIDEO_STEP_MS, (v.duration * 1000) / MAX_FRAMES);
+    const n = Math.max(1, Math.floor((v.duration * 1000) / step));
+    const scale = Math.min(1, 960 / v.videoWidth); // đủ nét để thấy khe giữa phím
+    const w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+    const g = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
+    const grab = async (i) => {
+      v.currentTime = (i * step + 1) / 1000;
+      await new Promise((r) => (v.onseeked = r));
+      g.drawImage(v, 0, 0, w, h);
+      return g.getImageData(0, 0, w, h).data;
+    };
+    const b = new AnimBuilder(w, h);
+    try {
+      for (let i = 0; i < n; i++) {
+        b.scan(await grab(i));
+        if (i % 10 === 0) status(`${file.name}: tìm ô phím ${Math.round((i * 50) / n)}%`);
+      }
+      b.fit(mode);
+      for (let i = 0; i < n; i++) {
+        b.sample(await grab(i), Math.round(step));
+        if (i % 10 === 0) status(`${file.name}: lấy màu ${50 + Math.round((i * 50) / n)}%`);
+      }
+      return JSON.parse(b.finish(n));
+    } finally {
+      b.free();
+    }
+  } finally {
+    URL.revokeObjectURL(v.src);
+  }
+}
+
+$("#anim-import").onchange = async (e) => {
+  const mode = $("#anim-map").value;
+  for (const f of e.target.files) {
+    try {
+      status(`Đang đọc ${f.name}…`);
+      await tick();
+      const a = f.type === "image/gif" || /\.gif$/i.test(f.name)
+        ? JSON.parse(keyAnimFromGif(new Uint8Array(await f.arrayBuffer()), mode))
+        : await animFromVideo(f, mode);
+      if (!a.frames.length) throw new Error("không có khung nào");
+      addUserPreset({
+        name: f.name.replace(/\.[^.]+$/, ""), category: "Hoạt ảnh", source: f.name, description: "", tags: [],
+        mode: a.mode, sourceKeys: a.sourceKeys, frames: a.frames,
+      });
+      log(`Nhập hoạt ảnh "${f.name}": ${a.frames.length} khung, ` +
+        (a.mode === "keys" ? `ghép theo ${a.sourceKeys} ô phím tìm thấy.` : "kéo giãn cả ảnh (không thấy ô phím)."));
+    } catch (err) {
+      log(`Không đọc được ${f.name}: ${err.message ?? err}`);
+    }
+  }
+  status("");
   e.target.value = "";
 };
 

@@ -1,4 +1,5 @@
 use aula_core::{
+    animation_from_gif, MapMode,
     build_packets, builtin_presets, f108_layout, frames_from_gif, parse_hex_bytes, perkey_packets,
     resolve, screen_commands, screen_payload, Fit, LightingConfig, Preset, Protocol, Rgb, Transport,
     CHUNK_ACK, CHUNK_LEN,
@@ -73,6 +74,20 @@ enum Cmd {
         /// Gửi lặp lại liên tục trong N giây (như phần mềm gốc); 0 = gửi một lần
         #[arg(long, default_value_t = 0)]
         hold: u64,
+    },
+    /// Phát hoạt ảnh đèn từng phím từ GIF (ví dụ GIF xem trước hiệu ứng của bàn phím khác).
+    /// Video thì dùng web app (trình duyệt giải mã video).
+    Anim {
+        gif: PathBuf,
+        /// auto | keys (tìm ô phím trong ảnh) | stretch (kéo giãn cả ảnh)
+        #[arg(long, default_value = "auto")]
+        map: MapMode,
+        /// Phát trong N giây (lặp lại hoạt ảnh)
+        #[arg(long, default_value_t = 60)]
+        hold: u64,
+        /// Chỉ in kết quả ánh xạ, không gửi
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Tải GIF lên màn hình 240×135 của bàn phím (tối đa 141 khung)
     Screen {
@@ -200,46 +215,39 @@ fn run(cli: Cli) -> Res {
             if dry_run {
                 return Ok(());
             }
-            let dev = open(&HidApi::new()?, &f108_target(CMD_USAGE_PAGE))?;
-            // Như phần mềm gốc: `04 02` + đọc lại, header `04 20` + đọc lại, rồi 8 gói dữ liệu.
-            let mut reply = [0u8; 65];
-            let mut handshake = |pk: &[u8]| -> Res {
-                send(&dev, Transport::Feature, 0, pk)?;
-                std::thread::sleep(Duration::from_millis(5));
-                reply[0] = 0;
-                dev.get_feature_report(&mut reply)?;
-                Ok(())
-            };
-            let packets = perkey_packets(&colors);
-            let mut ping = vec![0u8; 64];
-            ping[..2].copy_from_slice(&[0x04, 0x02]);
-            let until = std::time::Instant::now() + Duration::from_secs(hold);
-            let (mut ok, mut failed) = (0u32, 0u32);
-            loop {
-                let mut frame = || -> Res {
-                    handshake(&ping)?;
-                    handshake(&packets[0])?;
-                    for pk in &packets[1..] {
-                        send(&dev, Transport::Feature, 0, pk)?;
-                        std::thread::sleep(Duration::from_millis(3));
-                    }
-                    Ok(())
-                };
-                match frame() {
-                    Ok(()) => ok += 1,
-                    // lần gửi một lần thì báo lỗi luôn; khi gửi liên tục thì bỏ qua lượt hỏng
-                    Err(e) if hold == 0 => return Err(e),
-                    Err(e) => {
-                        failed += 1;
-                        eprintln!("lượt {} lỗi: {e}", ok + failed);
-                    }
-                }
-                if std::time::Instant::now() >= until {
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(10));
-            }
+            let (ok, failed) = stream_perkey(hold, |_| &colors)?;
             println!("Đã gửi màu cho {} phím ({ok} lượt thành công, {failed} lượt lỗi).", layout.len());
+            Ok(())
+        }
+        Cmd::Anim { gif, map, hold, dry_run } => {
+            let a = animation_from_gif(&std::fs::read(&gif)?, map)?;
+            let total: u32 = a.frames.iter().map(|f| f.delay_ms.max(1)).sum();
+            println!(
+                "{} khung (GIF có {}), dài {:.1} s, {}",
+                a.frames.len(),
+                a.source_frames,
+                total as f32 / 1000.0,
+                if a.mode == MapMode::Keys {
+                    format!("ghép theo {} ô phím tìm thấy", a.source_keys)
+                } else {
+                    "kéo giãn cả ảnh".into()
+                }
+            );
+            if dry_run {
+                return Ok(());
+            }
+            let layout = f108_layout();
+            let frames: Vec<HashMap<u8, Rgb>> = a
+                .frames
+                .iter()
+                .map(|f| layout.iter().zip(&f.colors).map(|(k, c)| (k.led, *c)).collect())
+                .collect();
+            let ends: Vec<u32> = a.frames.iter().scan(0, |t, f| { *t += f.delay_ms.max(1); Some(*t) }).collect();
+            let (ok, failed) = stream_perkey(hold, |elapsed| {
+                let t = (elapsed.as_millis() % total as u128) as u32;
+                &frames[ends.iter().position(|&e| e > t).unwrap_or(0)]
+            })?;
+            println!("Đã phát hoạt ảnh ({ok} lượt thành công, {failed} lượt lỗi).");
             Ok(())
         }
         Cmd::Screen { gif, fit, slot, dry_run } => {
@@ -305,6 +313,52 @@ fn run(cli: Cli) -> Res {
             Ok(())
         }
     }
+}
+
+/// Gửi màu từng phím liên tục trong `hold` giây (0 = một lần), như phần mềm gốc (~20 lần/giây).
+/// `colors_at(thời gian đã chạy)` cho màu của lượt gửi đó. Trả về (lượt thành công, lượt lỗi).
+fn stream_perkey<'a>(hold: u64, mut colors_at: impl FnMut(Duration) -> &'a HashMap<u8, Rgb>) -> Res<(u32, u32)> {
+    let dev = open(&HidApi::new()?, &f108_target(CMD_USAGE_PAGE))?;
+    // Như phần mềm gốc: `04 02` + đọc lại, header `04 20` + đọc lại, rồi 8 gói dữ liệu.
+    let mut reply = [0u8; 65];
+    let mut handshake = |pk: &[u8]| -> Res {
+        send(&dev, Transport::Feature, 0, pk)?;
+        std::thread::sleep(Duration::from_millis(5));
+        reply[0] = 0;
+        dev.get_feature_report(&mut reply)?;
+        Ok(())
+    };
+    let mut ping = vec![0u8; 64];
+    ping[..2].copy_from_slice(&[0x04, 0x02]);
+    let t0 = std::time::Instant::now();
+    let until = t0 + Duration::from_secs(hold);
+    let (mut ok, mut failed) = (0u32, 0u32);
+    loop {
+        let packets = perkey_packets(colors_at(t0.elapsed()));
+        let mut frame = || -> Res {
+            handshake(&ping)?;
+            handshake(&packets[0])?;
+            for pk in &packets[1..] {
+                send(&dev, Transport::Feature, 0, pk)?;
+                std::thread::sleep(Duration::from_millis(3));
+            }
+            Ok(())
+        };
+        match frame() {
+            Ok(()) => ok += 1,
+            // lần gửi một lần thì báo lỗi luôn; khi gửi liên tục thì bỏ qua lượt hỏng
+            Err(e) if hold == 0 => return Err(e),
+            Err(e) => {
+                failed += 1;
+                eprintln!("lượt {} lỗi: {e}", ok + failed);
+            }
+        }
+        if std::time::Instant::now() >= until {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    Ok((ok, failed))
 }
 
 fn list(all: bool) -> Res {

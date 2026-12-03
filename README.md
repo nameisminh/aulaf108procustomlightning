@@ -16,9 +16,9 @@ Dự án điều khiển đèn RGB cho bàn phím **AULA F108**, viết bằng *
 
 ```
 crates/
-  aula-core/     màu, layout, gói hiệu ứng, màu từng phím (perkey), GIF màn hình (screen), thư viện mẫu (presets)
-  aula-desktop/  CLI: list, raw, get-feature, apply, perkey, screen, presets
-  aula-web/      wasm-bindgen: buildPackets, perkeyPackets, resolvePreset, GifJob…
+  aula-core/     màu, layout, gói hiệu ứng, màu từng phím (perkey), GIF màn hình (screen), thư viện mẫu (presets), hoạt ảnh từng phím từ GIF/video (anim)
+  aula-desktop/  CLI: list, raw, get-feature, apply, perkey, anim, screen, presets
+  aula-web/      wasm-bindgen: buildPackets, perkeyPackets, resolvePreset, GifJob, keyAnimFromGif, AnimBuilder…
 web/             index.html, main.js, hid.js, board.js, style.css  (wasm sinh ra ở web/pkg)
 presets/         mẫu đèn dựng sẵn (JSON), gồm cả mẫu nhập từ bàn phím khác
 protocol/        aula-f108.json – mô tả gói lệnh, sửa không cần biên dịch lại
@@ -60,10 +60,13 @@ cargo run -p aula-desktop -- presets
 cargo run -p aula-desktop -- perkey "WASD Gaming" --hold 600
 ```
 ```powershell
+cargo run -p aula-desktop -- anim hieu-ung.gif --hold 120
+```
+```powershell
 cargo run -p aula-desktop -- screen my.gif --fit cover
 ```
 
-`perkey` nhận tên mẫu dựng sẵn hoặc đường dẫn file `.json`. Bàn phím chỉ giữ màu từng phím khi được gửi liên tục, nên dùng `--hold <giây>` (web app tự gửi liên tục khi trang còn mở). Nên tắt phần mềm AULA gốc khi dùng để tránh tranh lệnh. `screen` tự thu nhỏ GIF về 240×135 và gộp còn tối đa 141 khung.
+`perkey` nhận tên mẫu dựng sẵn hoặc đường dẫn file `.json`. Bàn phím chỉ giữ màu từng phím khi được gửi liên tục, nên dùng `--hold <giây>` (web app tự gửi liên tục khi trang còn mở). Nên tắt phần mềm AULA gốc khi dùng để tránh tranh lệnh. `anim` phát một GIF lên đèn từng phím (lặp lại trong `--hold` giây, `--map auto|keys|stretch`). `screen` tự thu nhỏ GIF về 240×135 và gộp còn tối đa 141 khung.
 
 Thêm `--dry-run` để chỉ in gói mà không gửi. Các hiệu ứng: `static`, `single_on`, `single_off`, `glittering`,
 `falling`, `colourful`, `breathing`, `spectrum`, `outward`, `scrolling`, `rolling`, `rotating`, `explode`,
@@ -88,6 +91,8 @@ Mở <http://localhost:8080/web/> bằng Chrome hoặc Edge. Các tab:
 - **Tô màu phím** – bấm/kéo để tô, chuột phải lấy màu, tô nhanh theo nhóm (WASD, mũi tên, F1–F12…), hoàn tác, gửi ngay khi tô.
 - **Thư viện mẫu** – mẫu dựng sẵn + mẫu của bạn, lọc theo nhóm / yêu thích, tìm kiếm, sắp xếp; rê chuột để xem trước;
   nhập file `.json` (kể cả mẫu của bàn phím khác), xuất, đổi nhóm.
+  **Nhập hoạt ảnh (GIF/video)**: GIF hoặc video (mp4/webm) vẽ hiệu ứng đèn trên một bàn phím bất kỳ (60%, 75%, TKL…) được tự
+  nhận từng ô phím và ghép sang F108Pro; ảnh không phải bàn phím thì được kéo giãn lên cả bàn phím. Rê chuột để xem chạy, bấm Gửi để phát.
 - **Màn hình GIF** – kéo thả GIF, chọn cách khớp khung, chỉnh tốc độ, tải lên (khi kết nối, cho phép cả hai mục 0xFF13 và 0xFF68).
 
 ## Định dạng mẫu đèn
@@ -109,6 +114,7 @@ Thứ tự áp dụng: nền → nhóm → từng phím. Phím không có trên 
 - [x] Sniff giao thức thật, điền `protocol/aula-f108.json`
 - [x] Màu từng phím (per-key)
 - [x] Tải GIF lên màn hình
+- [x] Hoạt ảnh đèn từng phím từ GIF/video
 - [ ] Hỗ trợ dongle 2.4G (VID `0x05AC` PID `0x024F`)
 - [ ] Giao diện desktop (egui) dùng chung layout với web
 - [ ] Hiệu ứng theo nhạc / nhiệt độ CPU (chạy nền trên desktop)

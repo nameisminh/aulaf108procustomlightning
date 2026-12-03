@@ -3,8 +3,10 @@
 //! - `protocol`: hiệu ứng đèn (mô tả bằng file JSON `protocol/aula-f108.json`)
 //! - `perkey`: màu từng phím
 //! - `screen`: GIF cho màn hình 240×135
+//! - `anim`: hoạt ảnh đèn từng phím từ GIF/video
 //! - `presets`: thư viện mẫu đèn, nhập được tên phím của bàn phím khác
 
+mod anim;
 mod color;
 mod error;
 mod layout;
@@ -14,6 +16,7 @@ mod protocol;
 mod screen;
 mod template;
 
+pub use anim::{animation_from_gif, AnimFrame, KeyAnimation, KeyMapper, MapMode, MAX_ANIM_FRAMES};
 pub use color::Rgb;
 pub use error::Error;
 pub use layout::{f108_layout, Key};
