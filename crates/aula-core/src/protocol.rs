@@ -196,4 +196,28 @@ mod tests {
             assert_eq!(pk[3], pad("04f0"));
         }
     }
+
+    /// Mã của 15 hiệu ứng còn lại, chụp khi bấm lần lượt trong phần mềm gốc (colorful, sáng 5, tốc độ 3).
+    #[test]
+    fn f108pro_all_effect_codes_match_capture() {
+        let p = Protocol::from_json(include_str!("../../../protocol/aula-f108.json")).unwrap();
+        let captured = [
+            ("single_on", 0x02), ("single_off", 0x03), ("glittering", 0x04), ("falling", 0x05),
+            ("colourful", 0x06), ("outward", 0x09), ("scrolling", 0x0a), ("rotating", 0x0c),
+            ("explode", 0x0d), ("launch", 0x0e), ("ripples", 0x0f), ("flowing", 0x10),
+            ("pulsating", 0x11), ("tilt", 0x12), ("shuttle", 0x13),
+        ];
+        for (effect, code) in captured {
+            let cfg = LightingConfig {
+                effect: effect.into(),
+                color: "#ff0000".parse().unwrap(),
+                brightness: 5,
+                speed: 3,
+                direction: 0,
+                colorful: true,
+            };
+            let data = format!("{code:02x}ff000000000000010503000000aa55");
+            assert_eq!(build_packets(&p, &cfg).unwrap()[2], pad(&data), "{effect}");
+        }
+    }
 }

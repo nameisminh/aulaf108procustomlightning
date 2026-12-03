@@ -32,20 +32,20 @@ Sniff bằng USBPcap từ phần mềm gốc "AULA F108Pro 三模机械键盘 Dr
 
 ## Mã hiệu ứng
 
-Mã bằng số thứ tự trong danh sách của phần mềm gốc (Static = 1). Đã đối chiếu trực tiếp: **0, 1, 7, 8, 11**.
-Các mã còn lại suy ra theo thứ tự, chưa thử từng cái.
+Mã bằng số thứ tự trong danh sách của phần mềm gốc (Static = 1). **Cả 20 mã đều đã đối chiếu** với gói chụp
+từ phần mềm gốc (test `f108pro_matches_captured_packets` và `f108pro_all_effect_codes_match_capture`).
 
 | mã | hiệu ứng | | mã | hiệu ứng |
 |---|---|---|---|---|
-| 0 | LED Off ✔ | | 10 | Scrolling |
-| 1 | Static ✔ | | 11 | Rolling ✔ (mặc định) |
+| 0 | LED Off | | 10 | Scrolling |
+| 1 | Static | | 11 | Rolling (mặc định) |
 | 2 | SingleOn | | 12 | Rotating |
 | 3 | SingleOff | | 13 | Explode |
 | 4 | Glittering | | 14 | Launch |
 | 5 | Falling | | 15 | Ripples |
 | 6 | Colourful | | 16 | Flowing |
-| 7 | Breath ✔ | | 17 | Pulsating |
-| 8 | Spectrum ✔ | | 18 | Tilt |
+| 7 | Breath | | 17 | Pulsating |
+| 8 | Spectrum | | 18 | Tilt |
 | 9 | Outward | | 19 | Shuttle |
 
 ## Gói khác thấy được (không cần cho đèn)
