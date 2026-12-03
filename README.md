@@ -55,13 +55,13 @@ Màu từng phím và màn hình:
 cargo run -p aula-desktop -- presets
 ```
 ```powershell
-cargo run -p aula-desktop -- perkey "WASD Gaming"
+cargo run -p aula-desktop -- perkey "WASD Gaming" --hold 600
 ```
 ```powershell
 cargo run -p aula-desktop -- screen my.gif --fit cover
 ```
 
-`perkey` nhận tên mẫu dựng sẵn hoặc đường dẫn file `.json`. `screen` tự thu nhỏ GIF về 240×135 và gộp còn tối đa 141 khung.
+`perkey` nhận tên mẫu dựng sẵn hoặc đường dẫn file `.json`. Bàn phím chỉ giữ màu từng phím khi được gửi liên tục, nên dùng `--hold <giây>` (web app tự gửi liên tục khi trang còn mở). Nên tắt phần mềm AULA gốc khi dùng để tránh tranh lệnh. `screen` tự thu nhỏ GIF về 240×135 và gộp còn tối đa 141 khung.
 
 Thêm `--dry-run` để chỉ in gói mà không gửi. Các hiệu ứng: `static`, `single_on`, `single_off`, `glittering`,
 `falling`, `colourful`, `breathing`, `spectrum`, `outward`, `scrolling`, `rolling`, `rotating`, `explode`,

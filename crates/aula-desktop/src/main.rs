@@ -70,6 +70,9 @@ enum Cmd {
         /// Chỉ in kết quả ánh xạ, không gửi
         #[arg(long)]
         dry_run: bool,
+        /// Gửi lặp lại liên tục trong N giây (như phần mềm gốc); 0 = gửi một lần
+        #[arg(long, default_value_t = 0)]
+        hold: u64,
     },
     /// Tải GIF lên màn hình 240×135 của bàn phím (tối đa 141 khung)
     Screen {
@@ -183,7 +186,7 @@ fn run(cli: Cli) -> Res {
             }
             Ok(())
         }
-        Cmd::Perkey { preset, dry_run } => {
+        Cmd::Perkey { preset, dry_run, hold } => {
             let p = load_preset(&preset)?;
             let r = resolve(&p);
             println!("Mẫu: {} (nguồn: {})", p.name, p.source);
@@ -198,11 +201,45 @@ fn run(cli: Cli) -> Res {
                 return Ok(());
             }
             let dev = open(&HidApi::new()?, &f108_target(CMD_USAGE_PAGE))?;
-            for pk in perkey_packets(&colors) {
-                send(&dev, Transport::Feature, 0, &pk)?;
+            // Như phần mềm gốc: `04 02` + đọc lại, header `04 20` + đọc lại, rồi 8 gói dữ liệu.
+            let mut reply = [0u8; 65];
+            let mut handshake = |pk: &[u8]| -> Res {
+                send(&dev, Transport::Feature, 0, pk)?;
                 std::thread::sleep(Duration::from_millis(5));
+                reply[0] = 0;
+                dev.get_feature_report(&mut reply)?;
+                Ok(())
+            };
+            let packets = perkey_packets(&colors);
+            let mut ping = vec![0u8; 64];
+            ping[..2].copy_from_slice(&[0x04, 0x02]);
+            let until = std::time::Instant::now() + Duration::from_secs(hold);
+            let (mut ok, mut failed) = (0u32, 0u32);
+            loop {
+                let mut frame = || -> Res {
+                    handshake(&ping)?;
+                    handshake(&packets[0])?;
+                    for pk in &packets[1..] {
+                        send(&dev, Transport::Feature, 0, pk)?;
+                        std::thread::sleep(Duration::from_millis(3));
+                    }
+                    Ok(())
+                };
+                match frame() {
+                    Ok(()) => ok += 1,
+                    // lần gửi một lần thì báo lỗi luôn; khi gửi liên tục thì bỏ qua lượt hỏng
+                    Err(e) if hold == 0 => return Err(e),
+                    Err(e) => {
+                        failed += 1;
+                        eprintln!("lượt {} lỗi: {e}", ok + failed);
+                    }
+                }
+                if std::time::Instant::now() >= until {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10));
             }
-            println!("Đã gửi màu cho {} phím.", layout.len());
+            println!("Đã gửi màu cho {} phím ({ok} lượt thành công, {failed} lượt lỗi).", layout.len());
             Ok(())
         }
         Cmd::Screen { gif, fit, slot, dry_run } => {

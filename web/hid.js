@@ -65,6 +65,24 @@ export class Keyboard {
     });
   }
 
+  /** Màu từng phím: `04 02` + đọc lại, header `04 20` + đọc lại, rồi 8 gói dữ liệu (như phần mềm gốc). */
+  sendPerkey(packets) {
+    return this.#queue(async () => {
+      const dev = this.#need(this.cmd, "bàn phím");
+      const ping = new Uint8Array(64);
+      ping.set([0x04, 0x02]);
+      for (const p of [ping, packets[0]]) {
+        await dev.sendFeatureReport(0, p);
+        await sleep(5);
+        await dev.receiveFeatureReport(0);
+      }
+      for (const p of packets.slice(1)) {
+        await dev.sendFeatureReport(0, p);
+        await sleep(2);
+      }
+    });
+  }
+
   /** Tải dữ liệu màn hình: lệnh bắt tay trên 0xFF13, rồi từng khối 4096 byte trên 0xFF68 chờ xác nhận. */
   uploadScreen(commands, payload, onProgress) {
     return this.#queue(async () => {

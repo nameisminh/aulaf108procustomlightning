@@ -58,11 +58,12 @@ từ phần mềm gốc (test `f108pro_matches_captured_packets` và `f108pro_al
 
 Gửi trên cùng interface lệnh (0xFF13, Feature report ID 0, 64 byte):
 
-1. `04 20 00 00 00 00 00 00 08` – báo sắp gửi 8 gói dữ liệu.
+0. `04 02`, rồi đọc lại một Feature report (GET_FEATURE).
+1. `04 20 00 00 00 00 00 00 08` – báo sắp gửi 8 gói dữ liệu, **rồi đọc lại một Feature report** (bắt tay, giống lệnh màn hình).
 2. 8 gói 64 byte, mỗi gói 16 mục `[led, R, G, B]`, theo thứ tự phím trong `layout.rs` (104 phím, phần thừa để `00`).
    Giá trị màu bị kẹp tối đa `0xFE` giống phần mềm gốc.
 
-Phần mềm gốc gửi lặp lại liên tục khi đang ở chế độ "real-time"; chưa xác minh màu có giữ lại sau khi rút cáp không.
+**Phải gửi lặp lại liên tục** (phần mềm gốc ~20 lần/giây) thì bàn phím mới hiện màu; gửi một lần không thấy gì. Đã kiểm chứng trên phím thật 12/2026: chỉ W sáng đúng vị trí, thứ tự LED khớp phần mềm gốc cả 104 phím.
 Test: `perkey::tests`.
 
 ## Màn hình 240×135 (GIF)

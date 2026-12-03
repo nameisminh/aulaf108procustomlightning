@@ -136,6 +136,7 @@ $("#apply").onclick = async () => {
       brightness: +$("#brightness").value, speed: +$("#speed").value, direction: 0,
     };
     const p = JSON.parse(parseProtocol(protocolText));
+    stopHolding();
     await kb.sendFeatures(buildPackets(protocolText, JSON.stringify(cfg)), p.delay_ms ?? 35);
     log(`Đã áp dụng hiệu ứng ${cfg.effect}.`);
   } catch (e) {
@@ -184,8 +185,31 @@ function paintChanged() {
     sendTimer = setTimeout(() => sendPaint(false), 60);
   }
 }
+// Bàn phím chỉ giữ màu từng phím khi được gửi liên tục (phần mềm gốc gửi ~20 lần/giây),
+// nên sau khi gửi, trang tiếp tục gửi lại cho tới khi chọn hiệu ứng khác hoặc đóng trang.
+let held = null;
+let holding = false;
 async function sendColors(colors) {
-  await kb.sendFeatures(perkeyPackets(JSON.stringify(colors)), 2);
+  held = perkeyPackets(JSON.stringify(colors));
+  await kb.sendPerkey(held);
+  if (!holding) holdLoop();
+}
+async function holdLoop() {
+  holding = true;
+  let errors = 0;
+  while (held && kb.connected) {
+    try {
+      await kb.sendPerkey(held);
+      errors = 0;
+    } catch (e) {
+      if (++errors >= 5) { fail(e); held = null; break; } // lỗi lẻ tẻ thì bỏ qua lượt đó
+    }
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  holding = false;
+}
+function stopHolding() {
+  held = null;
 }
 async function sendPaint(verbose = true) {
   try {
