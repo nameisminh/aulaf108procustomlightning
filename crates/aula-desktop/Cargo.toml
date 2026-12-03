@@ -1,0 +1,15 @@
+[package]
+name = "aula-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "App desktop (CLI) điều khiển đèn AULA F108 qua USB HID"
+
+[[bin]]
+name = "aula"
+path = "src/main.rs"
+
+[dependencies]
+aula-core = { path = "../aula-core" }
+hidapi = "2.6"
+clap = { version = "4", features = ["derive"] }

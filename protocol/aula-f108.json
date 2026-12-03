@@ -1,0 +1,40 @@
+{
+  "name": "AULA F108Pro (SONiX) - USB",
+  "verified": true,
+  "vendor_id": "0x0C45",
+  "product_id": "0x800A",
+  "usage_page": "0xFF13",
+  "interface": 3,
+  "transport": "feature",
+  "report_id": 0,
+  "report_len": 64,
+  "delay_ms": 35,
+  "effects": {
+    "off": 0,
+    "static": 1,
+    "single_on": 2,
+    "single_off": 3,
+    "glittering": 4,
+    "falling": 5,
+    "colourful": 6,
+    "breathing": 7,
+    "spectrum": 8,
+    "outward": 9,
+    "scrolling": 10,
+    "rolling": 11,
+    "rotating": 12,
+    "explode": 13,
+    "launch": 14,
+    "ripples": 15,
+    "flowing": 16,
+    "pulsating": 17,
+    "tilt": 18,
+    "shuttle": 19
+  },
+  "set_lighting": [
+    "04 18",
+    "04 13 00 00 00 00 00 00 01",
+    "{effect} {r} {g} {b} 00 00 00 00 {colorful} {brightness} {speed} {direction} 00 00 aa 55",
+    "04 f0"
+  ]
+}

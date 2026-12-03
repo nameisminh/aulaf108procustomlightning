@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AULA F108 Lighting</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>AULA F108 Lighting</h1>
+    <button id="connect">Kết nối bàn phím</button>
+    <span id="status">Chưa kết nối</span>
+  </header>
+
+  <main>
+    <div id="board-wrap"><div id="board"></div></div>
+
+    <section class="controls">
+      <label>Hiệu ứng
+        <select id="effect">
+          <option value="static">Static – tĩnh</option>
+          <option value="single_on">SingleOn – sáng khi gõ</option>
+          <option value="single_off">SingleOff – tắt khi gõ</option>
+          <option value="glittering">Glittering – lấp lánh</option>
+          <option value="falling">Falling – rơi</option>
+          <option value="colourful">Colourful – nhiều màu</option>
+          <option value="breathing">Breath – thở</option>
+          <option value="spectrum">Spectrum – đổi màu</option>
+          <option value="outward">Outward – lan ra</option>
+          <option value="scrolling">Scrolling – cuộn</option>
+          <option value="rolling">Rolling – sóng</option>
+          <option value="rotating">Rotating – xoay</option>
+          <option value="explode">Explode – nổ</option>
+          <option value="launch">Launch – phóng</option>
+          <option value="ripples">Ripples – gợn sóng khi gõ</option>
+          <option value="flowing">Flowing – chảy</option>
+          <option value="pulsating">Pulsating – nhịp</option>
+          <option value="tilt">Tilt – nghiêng</option>
+          <option value="shuttle">Shuttle – con thoi</option>
+          <option value="off">LED Off – tắt</option>
+        </select>
+      </label>
+      <label>Màu <input id="color" type="color" value="#00e5ff"></label>
+      <label class="check"><input id="colorful" type="checkbox"> Nhiều màu</label>
+      <label>Độ sáng <input id="brightness" type="range" min="0" max="5" value="5"></label>
+      <label>Tốc độ <input id="speed" type="range" min="0" max="5" value="3"></label>
+      <button id="apply">Áp dụng lên bàn phím</button>
+    </section>
+
+    <details>
+      <summary>File giao thức (sửa sau khi sniff, xem docs/SNIFFING.md)</summary>
+      <textarea id="protocol" spellcheck="false"></textarea>
+    </details>
+
+    <pre id="log"></pre>
+  </main>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
